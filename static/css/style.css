@@ -477,6 +477,12 @@ a { color: inherit; text-decoration: none; }
 
 .form-input::placeholder { color: var(--ink-faint); }
 
+.password-error {
+    color: var(--danger);
+    font-size: 0.8rem;
+    margin-top: 0.4rem;
+}
+
 .btn-submit {
     width: 100%;
     padding: 0.7rem;
