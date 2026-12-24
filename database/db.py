@@ -15,6 +15,17 @@ def get_db():
     return connection
 
 
+def get_user_by_email(email):
+    connection = get_db()
+    try:
+        return connection.execute(
+            "SELECT * FROM users WHERE email = ?",
+            (email,),
+        ).fetchone()
+    finally:
+        connection.close()
+
+
 def init_db():
     connection = get_db()
     try:
