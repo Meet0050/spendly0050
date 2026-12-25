@@ -22,28 +22,37 @@ def get_user_by_id(user_id):
         connection.close()
 
 
-def get_summary_stats(user_id):
+def _date_filter(date_from, date_to):
+    if date_from is None or date_to is None:
+        return "", []
+    return " AND date BETWEEN ? AND ?", [date_from, date_to]
+
+
+def get_summary_stats(user_id, date_from=None, date_to=None):
     connection = get_db()
     try:
+        date_clause, date_params = _date_filter(date_from, date_to)
         row = connection.execute(
-            """
+            f"""
             SELECT COALESCE(SUM(amount), 0) AS total_spent,
                    COUNT(*) AS transaction_count
             FROM expenses
             WHERE user_id = ?
+            {date_clause}
             """,
-            (user_id,),
+            (user_id, *date_params),
         ).fetchone()
         category = connection.execute(
-            """
+            f"""
             SELECT category
             FROM expenses
             WHERE user_id = ?
+            {date_clause}
             GROUP BY category
             ORDER BY SUM(amount) DESC, category ASC
             LIMIT 1
             """,
-            (user_id,),
+            (user_id, *date_params),
         ).fetchone()
         return {
             "total_spent": round(float(row["total_spent"]), 2),
@@ -54,36 +63,40 @@ def get_summary_stats(user_id):
         connection.close()
 
 
-def get_recent_transactions(user_id, limit=10):
+def get_recent_transactions(user_id, limit=10, date_from=None, date_to=None):
     connection = get_db()
     try:
+        date_clause, date_params = _date_filter(date_from, date_to)
         rows = connection.execute(
-            """
+            f"""
             SELECT date, description, category, amount
             FROM expenses
             WHERE user_id = ?
+            {date_clause}
             ORDER BY date DESC, id DESC
             LIMIT ?
             """,
-            (user_id, limit),
+            (user_id, *date_params, limit),
         ).fetchall()
         return [dict(row) for row in rows]
     finally:
         connection.close()
 
 
-def get_category_breakdown(user_id):
+def get_category_breakdown(user_id, date_from=None, date_to=None):
     connection = get_db()
     try:
+        date_clause, date_params = _date_filter(date_from, date_to)
         rows = connection.execute(
-            """
+            f"""
             SELECT category AS name, SUM(amount) AS amount
             FROM expenses
             WHERE user_id = ?
+            {date_clause}
             GROUP BY category
             ORDER BY amount DESC, name ASC
             """,
-            (user_id,),
+            (user_id, *date_params),
         ).fetchall()
     finally:
         connection.close()

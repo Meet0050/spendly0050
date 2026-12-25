@@ -551,6 +551,13 @@ a { color: inherit; text-decoration: none; }
 .profile-user-card h2 { font-size: 1.25rem; margin-bottom: 0.2rem; }
 .profile-user-card p, .profile-user-card span { color: var(--ink-muted); font-size: 0.9rem; }
 .profile-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-bottom: 1rem; }
+.profile-filter-bar { display: flex; align-items: center; justify-content: space-between; gap: 1rem; padding: 1rem 1.25rem; margin-bottom: 1rem; background: var(--paper-card); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.profile-filter-presets, .profile-custom-filter { display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap; }
+.profile-filter-button, .profile-custom-filter button { border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--paper); color: var(--ink-muted); padding: 0.45rem 0.7rem; font: inherit; font-size: 0.8rem; }
+.profile-filter-button.active, .profile-filter-button:hover { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+.profile-custom-filter label { color: var(--ink-muted); font-size: 0.8rem; }
+.profile-custom-filter input { border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--ink-soft); padding: 0.42rem; font: inherit; font-size: 0.8rem; }
+.profile-custom-filter button { background: var(--ink); color: var(--paper); border-color: var(--ink); cursor: pointer; }
 .profile-stat-card { padding: 1.35rem 1.5rem; }
 .profile-stat-card span { display: block; color: var(--ink-muted); font-size: 0.85rem; margin-bottom: 0.45rem; }
 .profile-stat-card strong { font-family: var(--font-display); font-size: 1.8rem; font-weight: 400; }
@@ -584,6 +591,7 @@ a { color: inherit; text-decoration: none; }
 
 @media (max-width: 800px) {
     .profile-grid { grid-template-columns: 1fr; }
+    .profile-filter-bar { align-items: stretch; flex-direction: column; }
 }
 
 @media (max-width: 600px) {

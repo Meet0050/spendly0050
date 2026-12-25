@@ -21,6 +21,24 @@
         </div>
     </div>
 
+    <div class="profile-filter-bar">
+        <div class="profile-filter-presets">
+            {% for preset_name, preset_range in presets.items() %}
+            <a class="profile-filter-button{% if active_preset == preset_name %} active{% endif %}"
+               href="{{ url_for('profile', date_from=preset_range[0].isoformat() if preset_range[0] else None, date_to=preset_range[1].isoformat() if preset_range[1] else None) }}">
+                {{ preset_name|replace('-', ' ')|title }}
+            </a>
+            {% endfor %}
+        </div>
+        <form class="profile-custom-filter" method="get" action="{{ url_for('profile') }}">
+            <label for="date_from">From</label>
+            <input type="date" id="date_from" name="date_from" value="{{ date_from }}">
+            <label for="date_to">To</label>
+            <input type="date" id="date_to" name="date_to" value="{{ date_to }}">
+            <button type="submit">Apply</button>
+        </form>
+    </div>
+
     <div class="profile-stats">
         {% for stat in summary_stats %}
         <div class="profile-stat-card">

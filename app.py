@@ -1,5 +1,7 @@
 import sqlite3
 import os
+from calendar import monthrange
+from datetime import date, datetime
 
 from flask import Flask, flash, redirect, render_template, request, session, url_for
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -111,18 +113,50 @@ def profile():
         return redirect(url_for("login"))
 
     user_id = session["user_id"]
+    date_from = request.args.get("date_from")
+    date_to = request.args.get("date_to")
+    try:
+        if date_from:
+            datetime.strptime(date_from, "%Y-%m-%d")
+        if date_to:
+            datetime.strptime(date_to, "%Y-%m-%d")
+    except ValueError:
+        date_from = date_to = None
+    if date_from and date_to and date_from > date_to:
+        date_from = date_to = None
+        flash("Start date must be before end date.", "error")
+
+    today = date.today()
+
+    def subtract_months(value, months):
+        month_index = value.month - 1 - months
+        year = value.year + month_index // 12
+        month = month_index % 12 + 1
+        return value.replace(year=year, month=month, day=min(value.day, monthrange(year, month)[1]))
+
+    presets = {
+        "this-month": (today.replace(day=1), today),
+        "last-3-months": (subtract_months(today, 3), today),
+        "last-6-months": (subtract_months(today, 6), today),
+        "all-time": (None, None),
+    }
+    active_preset = "all-time"
+    for preset_name, (preset_from, preset_to) in presets.items():
+        if date_from == (preset_from.isoformat() if preset_from else None) and date_to == (preset_to.isoformat() if preset_to else None):
+            active_preset = preset_name
+            break
     profile_user = get_user_by_id(user_id)
     if profile_user is None:
         session.clear()
         return redirect(url_for("login"))
     profile_user["initials"] = "".join(part[0] for part in profile_user["name"].split()[:2]).upper()
-    summary = get_summary_stats(user_id)
+    summary = get_summary_stats(user_id, date_from, date_to)
     summary_stats = [
         {"label": "Total spent", "value": f"₹{summary['total_spent']:.2f}"},
         {"label": "Transactions", "value": summary["transaction_count"]},
         {"label": "Top category", "value": summary["top_category"]},
     ]
-    transactions = get_recent_transactions(user_id)
+    transactions = get_recent_transactions(user_id, date_from=date_from, date_to=date_to)
     categories = [
         {
             "name": category["name"],
@@ -130,7 +164,7 @@ def profile():
             "percentage": category["pct"],
             "class": f"category-{category['name'].lower()}",
         }
-        for category in get_category_breakdown(user_id)
+        for category in get_category_breakdown(user_id, date_from, date_to)
     ]
     return render_template(
         "profile.html",
@@ -138,6 +172,10 @@ def profile():
         summary_stats=summary_stats,
         transactions=transactions,
         categories=categories,
+        date_from=date_from or "",
+        date_to=date_to or "",
+        active_preset=active_preset,
+        presets=presets,
     )
 
 
