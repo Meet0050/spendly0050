@@ -5,6 +5,12 @@ from flask import Flask, flash, redirect, render_template, request, session, url
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from database.db import get_db, get_user_by_email, init_db, seed_db
+from database.queries import (
+    get_category_breakdown,
+    get_recent_transactions,
+    get_summary_stats,
+    get_user_by_id,
+)
 
 app = Flask(__name__)
 app.config["SECRET_KEY"] = os.environ.get("SPENDLY_SECRET_KEY", "dev-secret-change-me")
@@ -104,27 +110,27 @@ def profile():
     if not session.get("user_id"):
         return redirect(url_for("login"))
 
-    profile_user = {
-        "name": "Demo User",
-        "email": "demo@spendly.com",
-        "initials": "DU",
-        "member_since": "March 2026",
-    }
+    user_id = session["user_id"]
+    profile_user = get_user_by_id(user_id)
+    if profile_user is None:
+        session.clear()
+        return redirect(url_for("login"))
+    profile_user["initials"] = "".join(part[0] for part in profile_user["name"].split()[:2]).upper()
+    summary = get_summary_stats(user_id)
     summary_stats = [
-        {"label": "Total spent", "value": "₹18,240"},
-        {"label": "Transactions", "value": "34"},
-        {"label": "Top category", "value": "Food"},
+        {"label": "Total spent", "value": f"₹{summary['total_spent']:.2f}"},
+        {"label": "Transactions", "value": summary["transaction_count"]},
+        {"label": "Top category", "value": summary["top_category"]},
     ]
-    transactions = [
-        {"date": "Mar 21, 2026", "description": "Monthly groceries", "category": "Food", "amount": "₹1,800"},
-        {"date": "Mar 20, 2026", "description": "Metro and bus", "category": "Transport", "amount": "₹650"},
-        {"date": "Mar 19, 2026", "description": "Utilities", "category": "Bills", "amount": "₹4,200"},
-    ]
+    transactions = get_recent_transactions(user_id)
     categories = [
-        {"name": "Food", "total": "₹6,450", "percentage": 72, "class": "category-food"},
-        {"name": "Bills", "total": "₹4,200", "percentage": 48, "class": "category-bills"},
-        {"name": "Transport", "total": "₹2,850", "percentage": 32, "class": "category-transport"},
-        {"name": "Shopping", "total": "₹2,400", "percentage": 27, "class": "category-shopping"},
+        {
+            "name": category["name"],
+            "total": f"₹{category['amount']:.2f}",
+            "percentage": category["pct"],
+            "class": f"category-{category['name'].lower()}",
+        }
+        for category in get_category_breakdown(user_id)
     ]
     return render_template(
         "profile.html",
